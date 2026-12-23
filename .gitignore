@@ -1,0 +1,27 @@
+# Secrets / local config
+.env
+*.env
+!.env.example
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.python-version
+*.db
+_tmp_*.db
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Tooling caches (kept out of the repo)
+.uvcache/
+.uvpython/
+.npmcache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS / editor
+.DS_Store
