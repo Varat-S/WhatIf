@@ -1,0 +1,49 @@
+# Forkfolio MVP — local Docker Compose stack.
+#
+# Services: db (PostgreSQL), backend (FastAPI + migrations), frontend (nginx).
+# Security posture (brief Req 13.5/13.6):
+#   - backend and frontend publish ports bound to 127.0.0.1 ONLY.
+#   - db publishes NO host port; it is reachable only on the internal network.
+# Authentication and a security review are required before any public or
+# shared-network deployment.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: forkfolio
+      POSTGRES_PASSWORD: forkfolio
+      POSTGRES_DB: forkfolio
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forkfolio -d forkfolio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No "ports:" on purpose — database stays on the internal network only.
+
+  backend:
+    build: ./backend
+    environment:
+      MODE: ${MODE:-demo}
+      DATABASE_URL: postgresql+psycopg://forkfolio:forkfolio@db:5432/forkfolio
+      EODHD_API_KEY: ${EODHD_API_KEY:-}
+      FRONTEND_ORIGIN: http://127.0.0.1:5173
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Published to localhost only.
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      # Open http://127.0.0.1:5173 in your browser.
+      - "127.0.0.1:5173:80"
+
+volumes:
+  pgdata:
